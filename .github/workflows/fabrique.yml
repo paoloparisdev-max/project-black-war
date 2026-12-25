@@ -1,0 +1,31 @@
+name: Fabrique
+on:
+  push:
+    paths: ['*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mod:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: |
+          mkdir -p src resultat
+          rm -f resultat/*
+          unzip -oq '*.zip' -d src
+          cd src/project-black-war
+          chmod +x gradlew
+          ./gradlew build --console=plain > ../../resultat/journal.txt 2>&1 && cp build/libs/*.jar ../../resultat/ || echo rate
+          cd ../..
+          tail -40 resultat/journal.txt
+          git config user.name fabrique
+          git config user.email fabrique@users.noreply.github.com
+          git add -f resultat
+          git commit -m "Resultat"
+          git push
+          ls resultat/*.jar
